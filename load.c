@@ -36,18 +36,8 @@ loadbmp(Image *i, Rectangle r, uchar *data, int ndata, uchar *cmap)
 
 	n = bpl;
 	while(r.max.y > r.min.y){
-		a = bufimage(i->display, 21+n);
-		if(a == nil){
-			werrstr("bufimage failed");
+		if(loadimage(i, Rpt(Pt(r.min.x, r.max.y-1), r.max), data, n) < 0)
 			return -1;
-		}
-		a[0] = 'y';
-		BPLONG(a+1, i->id);
-		BPLONG(a+5, r.min.x);
-		BPLONG(a+9, r.max.y-1);
-		BPLONG(a+13, r.max.x);
-		BPLONG(a+17, r.max.y);
-		memmove(a+21, data, n);
 		ndata += n;
 		data += n;
 		r.max.y--;
