@@ -251,3 +251,31 @@ jobs:
         with:
           name: rd-build-${{ matrix.variant }}
           path: ${{ matrix.plan9dir }}/root/rd/
+
+  # The same build and test in a p9vm image (github.com/yrk-lab/p9vm),
+  # a job's container with the system's root in: no ISO, u9fs or
+  # QEMU setup here.  The checkout is /vm/src, /mnt/host/src in the
+  # machine; /vm/out is its output.
+  p9vm:
+    name: p9vm (${{ matrix.sys }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sys: [9front, 9legacy]
+    container:
+      image: ghcr.io/yrk-lab/p9vm:${{ matrix.sys }}
+      options: --device /dev/kvm --hostname ci
+      volumes:
+        - /home/runner/work/rd/rd:/vm/src
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: timeout=600 /p9vm/bin/machine src/.github/p9vm.rc
+      - if: failure()
+        run: tail -n 40 /vm/out/console
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rd-p9vm-${{ matrix.sys }}
+          path: /vm/out/rd/
