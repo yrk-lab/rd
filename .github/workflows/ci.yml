@@ -24,7 +24,9 @@ jobs:
           path: ${{ env.PLAN9 }}
           key: plan9port-${{ runner.os }}-v1
       - name: Install plan9port build dependencies
-        run: sudo apt-get install -y gcc libx11-dev libxt-dev libxext-dev libfontconfig1-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libx11-dev libxt-dev libxext-dev libfontconfig1-dev
       - name: Build plan9port
         if: steps.cache-plan9port.outputs.cache-hit != 'true'
         run: |
@@ -46,7 +48,9 @@ jobs:
       - name: Add plan9port to PATH
         run: echo "$PLAN9/bin" >> $GITHUB_PATH
       - name: Install OpenSSL
-        run: sudo apt-get install -y libssl-dev pkg-config
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev pkg-config
       - name: Run tests
         run: mk test
 
@@ -64,7 +68,9 @@ jobs:
       - name: Add plan9port to PATH
         run: echo "$PLAN9/bin" >> $GITHUB_PATH
       - name: Install OpenSSL
-        run: sudo apt-get install -y libssl-dev pkg-config
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev pkg-config
       - name: Build o.thread
         run: mk o.thread
 
@@ -178,7 +184,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [9front, 9legacy, 9legacy32]
+        variant: [9front, 9legacy]
         mktarget: [all, test]
         include:
           - variant: 9front
@@ -191,11 +197,6 @@ jobs:
             cache_key: 9legacy-v2
             kernel: 9k10f.elf
             cfgmethod: ini
-          - variant: 9legacy32
-            plan9dir: /opt/9legacy
-            cache_key: 9legacy-v2
-            kernel: /386/9pc
-            cfgmethod: pxe
           - mktarget: all
             jobname: Build
           - mktarget: test
@@ -230,9 +231,6 @@ jobs:
           for i in $(seq 30); do nc -z localhost 564 2>/dev/null && break || sleep 0.5; done
           if [ '${{ matrix.cfgmethod }}' = 'append' ]; then
             cfgargs=(-kernel $P9DIR/${{ matrix.kernel }} -append "nobootprompt=tcp fs=10.0.2.2 auth=10.0.2.2 console=0 b115200 user=glenda mktarget=${{ matrix.mktarget }}")
-          elif [ '${{ matrix.cfgmethod }}' = 'pxe' ]; then
-            printf 'nobootprompt=tcp\nfs=10.0.2.2\nauth=10.0.2.2\nconsole=0 b115200\nuser=glenda\nmktarget=${{ matrix.mktarget }}\nbootfile=ether0!${{ matrix.kernel }}\n*nomp=1\n' > $P9DIR/root/cfg/pxe/002091373377
-            cfgargs=(-boot n -device e1000,netdev=net0,mac=00:20:91:37:33:77 -netdev user,id=net0,tftp=$P9DIR/root/,bootfile=/386/9boot)
           else
             printf 'nobootprompt=tcp\nfs=10.0.2.2\nauth=10.0.2.2\nconsole=0 b115200\nuser=glenda\nmktarget=${{ matrix.mktarget }}\n' > /tmp/plan9.ini
             cfgargs=(-kernel $P9DIR/${{ matrix.kernel }} -device loader,addr=0x1240,file=/tmp/plan9.ini)
@@ -251,3 +249,36 @@ jobs:
         with:
           name: rd-build-${{ matrix.variant }}
           path: ${{ matrix.plan9dir }}/root/rd/
+
+  # The same build and test in a p9vm image (github.com/yrk-lab/p9vm),
+  # a job's container with the system's root in: no ISO, u9fs or
+  # QEMU setup here.  The checkout is /vm/src, /mnt/host/src in the
+  # machine; /vm/out is its output.
+  p9vm:
+    name: p9vm (${{ matrix.sys }}${{ matrix.kernel && ' 386' || '' }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sys: [9front, 9legacy]
+        kernel: ['']
+        include:
+          # 9legacy's 386 terminal kernel, with virtio9p(3)
+          - sys: 9legacy
+            kernel: 386/9pcf.elf
+    container:
+      image: ghcr.io/yrk-lab/p9vm:${{ matrix.sys }}
+      options: --device /dev/kvm --hostname ci
+      volumes:
+        - /home/runner/work/rd/rd:/vm/src
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: kernel=${{ matrix.kernel }} timeout=600 /p9vm/bin/machine src/.github/p9vm.rc
+      - if: failure()
+        run: tail -n 40 /vm/out/console
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rd-p9vm-${{ matrix.sys }}${{ matrix.kernel && '-386' || '' }}
+          path: /vm/out/rd/
