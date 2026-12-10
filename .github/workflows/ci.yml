@@ -24,7 +24,9 @@ jobs:
           path: ${{ env.PLAN9 }}
           key: plan9port-${{ runner.os }}-v1
       - name: Install plan9port build dependencies
-        run: sudo apt-get install -y gcc libx11-dev libxt-dev libxext-dev libfontconfig1-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libx11-dev libxt-dev libxext-dev libfontconfig1-dev
       - name: Build plan9port
         if: steps.cache-plan9port.outputs.cache-hit != 'true'
         run: |
@@ -46,7 +48,9 @@ jobs:
       - name: Add plan9port to PATH
         run: echo "$PLAN9/bin" >> $GITHUB_PATH
       - name: Install OpenSSL
-        run: sudo apt-get install -y libssl-dev pkg-config
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev pkg-config
       - name: Run tests
         run: mk test
 
@@ -64,7 +68,9 @@ jobs:
       - name: Add plan9port to PATH
         run: echo "$PLAN9/bin" >> $GITHUB_PATH
       - name: Install OpenSSL
-        run: sudo apt-get install -y libssl-dev pkg-config
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev pkg-config
       - name: Build o.thread
         run: mk o.thread
 

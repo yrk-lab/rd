@@ -1,11 +1,11 @@
 #!/bin/rc
 # p9vm.rc: build and test rd in a p9vm machine (the p9vm job in
 # workflows/ci.yml), run as src/.github/p9vm.rc with the checkout
-# on /mnt/host/src.  The build is left in /mnt/host/out/rd.
+# on /mnt/host/src.  The binaries are left in /mnt/host/out/rd.
 rfork e
 cd /mnt/host/src
 mk all || exit build
 mk test || exit test
 mkdir -p /mnt/host/out/rd
-dircp . /mnt/host/out/rd
+cp ?.out ?.thread ?.test /mnt/host/out/rd
 exit ''
