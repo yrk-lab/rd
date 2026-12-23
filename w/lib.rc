@@ -52,7 +52,6 @@ fn stopfs {
 	if(~ $fs gefs) sleep 6	# past the 5 s sync: see the unmount bug
 	switch($fs){
 	case fossil; { echo fsys main sync; echo fsys main halt; echo exit } >>/srv/fscons; sleep 5; slay fossil | rc
-	case ext4srv; echo sync >/srv/b.cmd; sleep 2; slay ext4srv | rc
 	case ramfs
 	case *; echo halt >>/srv/b.cmd
 	}
