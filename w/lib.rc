@@ -40,13 +40,23 @@ fn startfs {
 	if(~ $fs fossil) b=/n/b/t
 	if(~ $fs hjfs cwfs gefs) { mkdir -p /n/b/t; b=/n/b/t }
 }
+fn gone {
+	while(ps | grep -s '(gefs|gefs2|hjfs|cwfs64x|fossil)$') sleep 1
+}
 fn stopfs {
 	unmount /n/b
+	if(~ $fs gefs) sleep 6	# past the 5 s sync: see the unmount bug
 	switch($fs){
-	case fossil; { echo fsys main sync; echo fsys main halt ; sleep 1} >>/srv/fscons >[2]/dev/null; sleep 1; slay fossil | rc
+	case fossil; { echo fsys main sync; echo fsys main halt; echo exit } >>/srv/fscons; sleep 5; slay fossil | rc
 	case ramfs
-	case gefs; echo halt >>/srv/b.cmd ; sleep 3
-	case *; echo halt >>/srv/b.cmd; sleep 2
+	case *; echo halt >>/srv/b.cmd
 	}
+	gone
 	rm -f /srv/b /srv/b.cmd /srv/fscons
 }
+fn parts2 {
+	echo part fscache 0 524288 >$D/ctl
+	echo part fsworm 524288 2097152 >$D/ctl
+	echo part fs 2097152 4194304 >$D/ctl
+}
+fn startcut { startfs $1; touch /tmp/up$i }

@@ -1,0 +1,23 @@
+rfork ne
+cd /mnt/host/w; . ./lib.rc
+6c -FTVw -o /tmp/fsb.6 fsb.c && 6l -o /tmp/fsb /tmp/fsb.6
+objtype=amd64; NPROC=4
+parts
+cd /
+for(f in `{echo $fslist | sed 's/,/ /g'}) @{
+	rfork e
+	echo '==' $f
+	mflags=()
+	if(~ $f gefsC) { f=gefs; mflags=-C }
+	startfs $f ream
+	mkdir $b/src
+	echo K copy; time dircp /sys/src/cmd/cwfs $b/src/cwfs >[2]/dev/null
+	time dircp /sys/src/cmd/gefs $b/src/gefs
+	time dircp /sys/src/libc $b/src/libc
+	time du -a $b >/dev/null
+	time rc -c 'cd '^$b^'/src/gefs && mk clean && mk' >/dev/null
+	time rc -c 'cd '^$b^'/src/gefs && mk clean && mk' >/dev/null
+	time rc -c 'grep -n foobarbaz '^$b^'/src/libc/*/*.[ch]' >/dev/null
+	/tmp/fsb $b mkdirs create stat1 read1 seqwrite seqreadwarm rand8k byte
+	stopfs
+}

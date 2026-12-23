@@ -6,7 +6,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { rep: [1, 2, 3] }
+      matrix: { rep: [1, 2, 3], b: [bench, bench2] }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -14,12 +14,14 @@ jobs:
           mkdir -p src out disk; cd src
           git clone -q --depth 1 -b front https://github.com/yrk-lab/9front 9front
           git clone -q --depth 1 https://github.com/yrk-lab/plan9f plan9f
+          [ ${{ matrix.b }} = bench ] || python3 ../w/gprof.py 9front/sys/src/cmd/gefs
       - run: |
-          docker create --name vm --device /dev/kvm -h ci -e mem=4G -e cpus=4 -e timeout=600 \
+          docker create --name vm --device /dev/kvm -h ci -e mem=4G -e cpus=4 -e timeout=400 \
             -v $PWD/w:/vm/w -v $PWD/src:/vm/src -v $PWD/out:/vm/out -v $PWD/disk:/disk \
             -e qemu='-drive if=none,id=d,file=/disk/d,format=raw,cache=unsafe -device virtio-blk-pci,drive=d,disable-legacy=on' \
             --entrypoint sleep ghcr.io/yrk-lab/p9vm:9front 3000
           docker start vm; truncate -s 16G disk/d
           docker exec vm /p9vm/bin/run ci w/build.rc
           case ${{ matrix.rep }} in 1) l=gefs,hjfs,cwfs,fossil,ramfs;; 2) l=fossil,cwfs,gefs,ramfs,hjfs;; 3) l=hjfs,gefs,ramfs,fossil,cwfs;; esac
-          docker exec vm /p9vm/bin/run ci w/bench.rc fslist=$l || { tail -50 out/console; exit 1; }
+          [ ${{ matrix.b }} = bench ] || l=$(echo $l | sed 's/gefs/gefs,gefsC/')
+          docker exec vm /p9vm/bin/run ci w/${{ matrix.b }}.rc fslist=$l || { tail -50 out/console; exit 1; }
