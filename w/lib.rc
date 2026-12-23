@@ -53,6 +53,7 @@ fn stopfs {
 	switch($fs){
 	case fossil; { echo fsys main sync; echo fsys main halt; echo exit } >>/srv/fscons; sleep 5; slay fossil | rc
 	case ramfs
+	case ext4srv; echo sync >>/srv/b.cmd; sleep 3; slay ext4srv | rc
 	case *; echo halt >>/srv/b.cmd
 	}
 	gone
