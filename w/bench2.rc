@@ -10,10 +10,10 @@ for(f in `{echo $fslist | sed 's/,/ /g'}) @{
 	mflags=()
 	if(~ $f gefsC) { f=gefs; mflags=-C }
 	startfs $f ream
-	mkdir $b/src
-	echo K copy; time dircp /sys/src/cmd/cwfs $b/src/cwfs >[2]/dev/null
-	time dircp /sys/src/cmd/gefs $b/src/gefs
-	time dircp /sys/src/libc $b/src/libc
+	mkdir -p $b/src $b/src/cwfs $b/src/gefs $b/src/libc
+	echo K copy; time dircp /mnt/host/src/9front/sys/src/cmd/cwfs $b/src/cwfs >[2]/dev/null
+	time dircp /mnt/host/src/9front/sys/src/cmd/gefs $b/src/gefs
+	time dircp /mnt/host/src/9front/sys/src/libc $b/src/libc
 	time du -a $b >/dev/null
 	time rc -c 'cd '^$b^'/src/gefs && mk clean && mk' >/dev/null
 	time rc -c 'cd '^$b^'/src/gefs && mk clean && mk' >/dev/null

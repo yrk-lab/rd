@@ -6,7 +6,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { rep: [1, 2, 3], b: [bench, bench2] }
+      matrix: { rep: [1, 2, 3], b: [bench2] }
     steps:
       - uses: actions/checkout@v4
       - run: |
