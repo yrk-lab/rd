@@ -1,0 +1,17 @@
+rfork ne
+cd /mnt/host/w; . ./lib.rc
+6c -FTVw -o /tmp/fsb.6 fsb.c && 6l -o /tmp/fsb /tmp/fsb.6
+parts; ls $D
+for(f in `{echo $fslist | sed 's/,/ /g'}){
+	echo '==' $f
+	startfs $f ream
+	/tmp/fsb $b seqwrite mkdirs create stat1 stat4 read1 read4 seqreadwarm rand8k byte
+	if(! ~ $f ramfs){
+		stopfs; startfs $f
+		/tmp/fsb $b seqreadcold read1cold
+	}
+	/tmp/fsb $b randw8k bigdir remove
+	stopfs
+}
+echo '==' kernel
+/tmp/fsb /tmp byte /env/path byte /dev/user

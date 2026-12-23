@@ -1,0 +1,52 @@
+# start fs [ream]; stopfs: file servers on /dev/sdF0
+fn sd { for(d in F0 G0 00 10) if(test -f /dev/sd$d/ctl) echo $d }
+D=/dev/sd^`{sd | sed 1q}
+fn parts {
+	echo part fscache 0 4194304 >$D/ctl
+	echo part fsworm 4194304 14680064 >$D/ctl
+	echo part fs 14680064 31457280 >$D/ctl
+}
+fn startfs {
+	fs=$1; ream=$2
+	switch($fs){
+	case gefs
+		if(~ $ream ream) gefs -r glenda -m 512M -A -f $D/fs
+		gefs -m 512M -A -S -n b -f $D/fs $gflags
+	case hjfs
+		if(~ $ream ream) hjfs -n b -m 512 -Srf $D/fs
+		if not hjfs -n b -m 512 -Sf $D/fs
+		sleep 1
+		if(~ $ream ream) { echo newuser glenda; echo allow; sleep 1 } >>/srv/b.cmd
+		if not echo allow >>/srv/b.cmd
+	case cwfs
+		fsmempercent=18
+		if(~ $ream ream){
+			{ echo service cwfs; echo config $D/fscache; echo noauth
+			  echo filsys main c'('$D/fscache')('$D/fsworm')'; echo filsys dump o; echo ream main; echo end } | cwfs64x -n b -f $D/fscache -C -c
+			sleep 1
+			{ echo noattach; echo allow; echo users default; echo cfs main; echo create /adm adm adm 775 d; echo create /adm/users adm adm 664; echo newuser glenda; echo newuser sys +glenda; echo newuser adm +glenda; echo noattach; sleep 1 } >>/srv/b.cmd
+		}
+		if not { cwfs64x -n b -f $D/fscache -C ; sleep 1; echo allow >>/srv/b.cmd }
+	case fossil
+		if(~ $ream ream) fossil/flfmt -y $D/fs
+		{ echo srv -p fscons; echo 'fsys main config '^$D/fs; echo 'fsys main open -AWVP -c 65536'; echo srv -APW b; echo 'fsys main'; if(~ $ream ream) echo 'create /active/t glenda sys d777' } >/tmp/fconf
+		fossil/fossil -c '. /tmp/fconf' >[2=1]
+	case ramfs
+		if(~ $ream ream) ramfs -S b
+	}
+	mkdir -p /n/b
+	while(! mount -c $mflags /srv/b /n/b >[2]/dev/null) sleep 1
+	b=/n/b
+	if(~ $fs fossil) b=/n/b/t
+	if(~ $fs hjfs cwfs gefs) { mkdir -p /n/b/t; b=/n/b/t }
+}
+fn stopfs {
+	unmount /n/b
+	switch($fs){
+	case fossil; { echo fsys main sync; echo fsys main halt ; sleep 1} >>/srv/fscons >[2]/dev/null; sleep 1; slay fossil | rc
+	case ramfs
+	case gefs; echo halt >>/srv/b.cmd ; sleep 3
+	case *; echo halt >>/srv/b.cmd; sleep 2
+	}
+	rm -f /srv/b /srv/b.cmd /srv/fscons
+}

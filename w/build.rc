@@ -1,0 +1,9 @@
+# build the file servers from /mnt/host/src into the root
+objtype=amd64
+cd /mnt/host/src/9front/sys/src/cmd
+for(d in gefs hjfs cwfs){ rm -rf /sys/src/cmd/$d; dircp $d /sys/src/cmd/$d }
+cd /mnt/host/src/plan9f/sys; cp include/oventi.h /sys/include
+mkdir -p /sys/src/liboventi /sys/src/cmd/fossil /amd64/bin/fossil
+dircp src/liboventi /sys/src/liboventi; dircp src/cmd/fossil /sys/src/cmd/fossil
+cd /sys/src/liboventi && mk install >[2=1] | tail -2
+for(d in gefs hjfs cwfs fossil){ @{ cd /sys/src/cmd/$d && mk install >[2=1] | tail -2 } }
