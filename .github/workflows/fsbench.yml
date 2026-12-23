@@ -6,7 +6,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { rep: [1, 2, 3], b: [bench2] }
+      matrix: { rep: [1, 2, 3], b: [bench, bench2] }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -22,6 +22,6 @@ jobs:
             --entrypoint sleep ghcr.io/yrk-lab/p9vm:9front 3000
           docker start vm; truncate -s 16G disk/d
           docker exec vm /p9vm/bin/run ci w/build.rc
-          case ${{ matrix.rep }} in 1) l=gefs,hjfs,cwfs,fossil,ramfs;; 2) l=fossil,cwfs,gefs,ramfs,hjfs;; 3) l=hjfs,gefs,ramfs,fossil,cwfs;; esac
-          [ ${{ matrix.b }} = bench ] || l=$(echo $l | sed 's/gefs/gefs,gefsC/')
+          case ${{ matrix.rep }} in 1) l=ext4srv,gefs,cwfs,ramfs;; 2) l=cwfs,gefs,ext4srv,ramfs;; 3) l=ramfs,ext4srv,cwfs,gefs;; esac
+          [ ${{ matrix.b }} = bench ] || l=$(echo $l | cat)
           docker exec vm /p9vm/bin/run ci w/${{ matrix.b }}.rc fslist=$l || { tail -50 out/console; exit 1; }
